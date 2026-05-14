@@ -1,0 +1,31 @@
+# Runs at 02:00 ICT on the 1st of every month. K8s cron honours the cluster
+# timezone; production sets it to Asia/Ho_Chi_Minh via the cron sidecar.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: billing-monthly-invoices
+spec:
+  schedule: "0 19 last * *" # 19:00 UTC on last day = 02:00 ICT on the 1st
+  timeZone: "UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: billing
+          containers:
+            - name: trigger
+              image: curlimages/curl:8.10.1
+              command:
+                - sh
+                - -c
+                - |
+                  set -e
+                  curl -fsSL -X POST http://billing:8090/admin/invoices/run \
+                    -H "x-vngpu-admin: yes" \
+                    -H "content-type: application/json" \
+                    -d '{}'

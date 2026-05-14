@@ -1,0 +1,32 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: vngpu
+
+commonLabels:
+  app.kubernetes.io/part-of: vngpu
+
+resources:
+  - namespace.yaml
+  - gateway-deployment.yaml
+  - gateway-service.yaml
+  - gateway-hpa.yaml
+  - gateway-pdb.yaml
+  - worker-statefulset.yaml
+  - worker-service.yaml
+  - billing-deployment.yaml
+  - billing-service.yaml
+  - billing-cronjob.yaml
+  - dashboard-deployment.yaml
+  - dashboard-service.yaml
+  - networkpolicy.yaml
+  - servicemonitor.yaml
+
+configMapGenerator:
+  - name: vngpu-config
+    literals:
+      - GATEWAY_LOG_LEVEL=info
+      - KAFKA_USAGE_TOPIC=vngpu.usage.v1
+      - BILLING_VAT_RATE=0.10
+
+# Secrets are managed by Sealed Secrets / External Secrets in overlays.

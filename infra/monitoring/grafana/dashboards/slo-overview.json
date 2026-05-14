@@ -1,0 +1,69 @@
+{
+  "title": "vngpu — SLO overview",
+  "uid": "vngpu-slo",
+  "schemaVersion": 39,
+  "version": 1,
+  "tags": ["vngpu", "slo"],
+  "timezone": "Asia/Ho_Chi_Minh",
+  "refresh": "30s",
+  "time": { "from": "now-6h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "TTFT — p50 / p95 / p99 (realtime)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum by (le, region) (rate(vngpu_gateway_inference_ttft_seconds_bucket{priority=\"realtime\"}[5m])))",
+          "legendFormat": "p50 {{region}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, region) (rate(vngpu_gateway_inference_ttft_seconds_bucket{priority=\"realtime\"}[5m])))",
+          "legendFormat": "p95 {{region}}"
+        },
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, region) (rate(vngpu_gateway_inference_ttft_seconds_bucket{priority=\"realtime\"}[5m])))",
+          "legendFormat": "p99 {{region}}"
+        }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 0.18 }] } } }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Tokens / sec (output)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (model, region) (rate(vngpu_gateway_inference_tokens_total{direction=\"out\"}[5m]))",
+          "legendFormat": "{{model}} / {{region}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Healthy workers",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 8 },
+      "targets": [{ "expr": "sum(vngpu_gateway_workers_healthy)" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "5xx rate (5m)",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 8 },
+      "targets": [
+        { "expr": "sum(rate(vngpu_gateway_http_requests_total{status=~\"5..\"}[5m])) / sum(rate(vngpu_gateway_http_requests_total[5m]))" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit" } }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Rate-limit drops",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [{ "expr": "sum by (reason, region) (rate(vngpu_gateway_rate_limit_drops_total[5m]))", "legendFormat": "{{reason}} / {{region}}" }]
+    }
+  ]
+}

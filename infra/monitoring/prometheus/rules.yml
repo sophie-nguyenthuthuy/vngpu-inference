@@ -1,0 +1,75 @@
+groups:
+  - name: slo
+    interval: 30s
+    rules:
+      # ── TTFT SLO ────────────────────────────────────────────────────
+      - alert: TTFTSloBreach
+        expr: |
+          histogram_quantile(
+            0.99,
+            sum by (le, region, model)
+              (rate(vngpu_gateway_inference_ttft_seconds_bucket{priority="realtime"}[5m]))
+          ) > 0.18
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "TTFT p99 > 180ms — {{ $labels.region }}/{{ $labels.model }}"
+          description: |
+            Realtime TTFT p99 is {{ $value | humanizeDuration }} over the last 5m.
+            SLO is 180ms. Check vLLM queue depth and worker concurrency.
+          runbook: https://runbooks.vngpu.vn/ttft-slo
+
+      # ── No healthy workers ─────────────────────────────────────────
+      - alert: NoHealthyWorkers
+        expr: sum by (model, region) (vngpu_gateway_workers_healthy) == 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "0 healthy workers for {{ $labels.model }} in {{ $labels.region }}"
+          runbook: https://runbooks.vngpu.vn/no-workers
+
+      # ── Error budget burn ──────────────────────────────────────────
+      - alert: ErrorBudgetBurnFast
+        expr: |
+          (sum(rate(vngpu_gateway_http_requests_total{status=~"5.."}[5m]))
+            / sum(rate(vngpu_gateway_http_requests_total[5m]))) > 0.05
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "5xx rate > 5% for 5m"
+          description: "Burning 1d of monthly error budget every 30m. Investigate."
+
+      # ── Gateway can't reach upstream ───────────────────────────────
+      - alert: WorkerTimeouts
+        expr: sum(rate(vngpu_gateway_inference_errors_total{code="worker_timeout"}[5m])) > 1
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "Worker timeouts > 1/s"
+
+      # ── Billing aggregator lag ─────────────────────────────────────
+      - alert: BillingConsumerLag
+        expr: kafka_consumergroup_lag{group="vngpu-billing-aggregator"} > 10000
+        for: 10m
+        labels: { severity: warn }
+        annotations:
+          summary: "Billing aggregator lag > 10k events"
+          description: "We're behind on debiting tenant balances. Risk of overuse."
+
+      # ── Postgres saturation ────────────────────────────────────────
+      - alert: PostgresConnectionsHigh
+        expr: pg_stat_activity_count > 90
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "Postgres has {{ $value }} active connections"
+
+  - name: capacity
+    interval: 1m
+    rules:
+      - record: vngpu:gateway:rps:5m
+        expr: sum by (region) (rate(vngpu_gateway_http_requests_total[5m]))
+      - record: vngpu:worker:saturation:5m
+        expr: |
+          sum by (model, region) (rate(vngpu_gateway_inference_tokens_total{direction="out"}[5m]))
+            / sum by (model, region) (vngpu_gateway_workers_healthy) / 3500

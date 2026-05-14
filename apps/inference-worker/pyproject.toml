@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vngpu-worker"
+version = "0.1.0"
+description = "vngpu inference worker — vLLM-backed GPU node, registers with the gateway"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.6",
+    "httpx>=0.27.2",
+    "pydantic>=2.9.2",
+    "pydantic-settings>=2.5.2",
+    "structlog>=24.4.0",
+    "prometheus-client>=0.20.0",
+    # vLLM and torch are optional — only required when not running in stub mode.
+    # CI installs them via the `gpu` extra; CPU dev installs the base only.
+]
+
+[project.optional-dependencies]
+gpu = [
+    "vllm>=0.6.0",
+    "torch>=2.4.0",
+]
+dev = [
+    "pytest>=8.3.3",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.6.4",
+    "mypy>=1.11.2",
+    "httpx>=0.27.2",
+]
+
+[project.scripts]
+vngpu-worker = "vngpu_worker.main:cli"
+
+[tool.setuptools.packages.find]
+include = ["vngpu_worker*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "A", "RET", "SIM"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_configs = true
+disallow_untyped_decorators = false  # FastAPI decorators
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+addopts = "-ra"

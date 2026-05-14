@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: vngpu
+
+resources:
+  - ../../base
+
+patches:
+  - target: { kind: Deployment, name: gateway }
+    patch: |-
+      - op: replace
+        path: /spec/template/metadata/annotations/vngpu.vn~1region
+        value: hcm-viettel
+      - op: replace
+        path: /spec/replicas
+        value: 4
+  - target: { kind: StatefulSet, name: worker-llama8b }
+    patch: |-
+      # HCM cluster runs L40S, not H100 — adjust nodeSelector accordingly.
+      - op: replace
+        path: /spec/template/spec/nodeSelector/nvidia.com~1gpu.product
+        value: NVIDIA-L40S
+
+configMapGenerator:
+  - name: vngpu-config
+    behavior: merge
+    literals:
+      - GATEWAY_REGION=hcm-viettel
+      - GATEWAY_PUBLIC_URL=https://hcm.api.vngpu.vn
+
+images:
+  - name: ghcr.io/vngpu/gateway
+    newTag: v0.1.0

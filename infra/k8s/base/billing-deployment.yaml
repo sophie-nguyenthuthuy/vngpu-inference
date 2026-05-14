@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing
+spec:
+  replicas: 1 # singleton — Kafka consumer group ensures correctness
+  selector:
+    matchLabels: { app.kubernetes.io/name: billing }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: billing }
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8090"
+    spec:
+      serviceAccountName: billing
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: billing
+          image: ghcr.io/vngpu/billing:latest
+          ports: [{ name: http, containerPort: 8090 }]
+          envFrom:
+            - configMapRef: { name: vngpu-config }
+            - secretRef: { name: vngpu-secrets }
+          resources:
+            requests: { cpu: "200m", memory: "256Mi" }
+            limits:   { cpu: "1",    memory: "1Gi" }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: billing

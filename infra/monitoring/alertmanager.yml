@@ -1,0 +1,35 @@
+global:
+  resolve_timeout: 5m
+  smtp_from: 'alerts@vngpu.vn'
+  smtp_smarthost: 'smtp.sendgrid.net:587'
+
+route:
+  receiver: oncall-slack
+  group_by: ['alertname', 'region', 'model']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  routes:
+    - matchers: [severity="page"]
+      receiver: oncall-pagerduty
+      continue: true
+    - matchers: [severity="warn"]
+      receiver: oncall-slack
+
+receivers:
+  - name: oncall-slack
+    slack_configs:
+      - api_url_file: /etc/alertmanager/slack-webhook
+        channel: '#vngpu-alerts'
+        title: '{{ .GroupLabels.alertname }} — {{ .GroupLabels.region }}'
+        text: |
+          {{ range .Alerts }}
+          *{{ .Annotations.summary }}*
+          {{ .Annotations.description }}
+          <{{ .Annotations.runbook }}|Runbook>
+          {{ end }}
+
+  - name: oncall-pagerduty
+    pagerduty_configs:
+      - routing_key_file: /etc/alertmanager/pd-routing-key
+        severity: critical

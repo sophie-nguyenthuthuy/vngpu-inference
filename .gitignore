@@ -1,0 +1,58 @@
+# Node
+node_modules/
+.pnpm-store/
+dist/
+.next/
+.turbo/
+*.tsbuildinfo
+.npm/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Env / secrets
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+!packages/db/keys/*.pub.pem
+secrets/
+
+# Build artifacts
+*.log
+coverage/
+.nyc_output/
+.DS_Store
+
+# IDE
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfplan
+crash.log
+
+# Models / data
+models/
+data/
+*.safetensors
+*.gguf
+*.bin
+!**/test/fixtures/**
+
+# k8s sealed-secret plaintext
+*.unsealed.yaml
