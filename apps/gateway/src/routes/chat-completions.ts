@@ -63,7 +63,7 @@ const bodySchema = z
   })
   .passthrough(); // forward unknown fields to the worker
 
-export function registerChatCompletions(app: FastifyInstance): void {
+export function registerChatCompletions(app: FastifyInstance<any, any, any, any, any>): void {
   app.post('/v1/chat/completions', async (req, reply) => {
     const key = req.apiKey!;
     const requestId = pulid('req');
@@ -184,8 +184,9 @@ async function streamingProxy(
   reply.raw.setHeader('X-VNGPU-Worker-Id', worker.id);
   reply.raw.flushHeaders();
 
+  type UsageBlock = { prompt_tokens: number; completion_tokens: number };
   let firstTokenNs: bigint | null = null;
-  let usage: { prompt_tokens: number; completion_tokens: number } | null = null;
+  let usage: UsageBlock | null = null;
   let aborted = false;
 
   req.raw.on('close', () => {
@@ -231,7 +232,7 @@ async function streamingProxy(
       const usageMatch = text.match(/"usage"\s*:\s*\{[^}]+\}/);
       if (usageMatch) {
         try {
-          const obj = JSON.parse(`{${usageMatch[0]}}`) as { usage: typeof usage };
+          const obj = JSON.parse(`{${usageMatch[0]}}`) as { usage?: UsageBlock };
           if (obj.usage) usage = obj.usage;
         } catch {
           /* ignore — partial chunk, will appear again */

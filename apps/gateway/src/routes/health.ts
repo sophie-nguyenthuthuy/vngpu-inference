@@ -12,7 +12,9 @@ import { getDb } from '@vngpu/db';
 import { redis } from '../lib/redis.js';
 import { registry } from '../lib/metrics.js';
 
-export function registerHealth(app: FastifyInstance): void {
+// Accept any FastifyInstance generic — we use it as a plain HTTP router.
+// Letting TS infer the generic from the caller breaks under exactOptional.
+export function registerHealth(app: FastifyInstance<any, any, any, any, any>): void {
   app.get('/healthz', async () => ({ status: 'ok', uptime: process.uptime() }));
 
   app.get('/readyz', async (_req, reply) => {

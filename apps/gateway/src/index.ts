@@ -41,7 +41,7 @@ const cfg = loadConfig();
 
 async function main(): Promise<void> {
   const app = Fastify({
-    logger,
+    loggerInstance: logger,
     disableRequestLogging: false,
     trustProxy: cfg.GATEWAY_TRUSTED_PROXIES.split(',').map((s) => s.trim()),
     // We do our own genReqId because we want ULIDs for log grep.

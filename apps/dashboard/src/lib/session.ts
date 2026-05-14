@@ -13,9 +13,11 @@ export interface SessionData {
   role?: 'owner' | 'member';
 }
 
+const password = process.env.NEXTAUTH_SECRET ?? '';
+
 const opts: SessionOptions = {
   cookieName: 'vngpu_session',
-  password: process.env.NEXTAUTH_SECRET ?? '',
+  password,
   cookieOptions: {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
@@ -25,7 +27,7 @@ const opts: SessionOptions = {
 };
 
 export async function getSession() {
-  if (!opts.password || opts.password.length < 32) {
+  if (password.length < 32) {
     throw new Error('NEXTAUTH_SECRET must be ≥ 32 chars');
   }
   return getIronSession<SessionData>(cookies(), opts);

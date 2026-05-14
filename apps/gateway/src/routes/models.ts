@@ -11,7 +11,7 @@ import { loadConfig } from '../lib/config.js';
 
 const cfg = loadConfig();
 
-export function registerModels(app: FastifyInstance): void {
+export function registerModels(app: FastifyInstance<any, any, any, any, any>): void {
   app.get('/v1/models', async (req) => {
     const headerRegion = req.headers['x-vngpu-region'];
     const region: RegionId =

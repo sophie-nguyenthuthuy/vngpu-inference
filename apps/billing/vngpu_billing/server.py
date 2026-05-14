@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 
 import asyncpg
 from fastapi import Body, FastAPI, HTTPException, Request
@@ -100,8 +101,8 @@ def create_app(settings: Settings, aggregator: Aggregator) -> FastAPI:
 
     @app.post("/admin/invoices/run")
     async def run_invoices(
-        period_start: datetime | None = Body(None),
-        period_end: datetime | None = Body(None),
+        period_start: Annotated[datetime | None, Body()] = None,
+        period_end: Annotated[datetime | None, Body()] = None,
         request: Request | None = None,
     ) -> dict[str, int]:
         _require_admin(request)

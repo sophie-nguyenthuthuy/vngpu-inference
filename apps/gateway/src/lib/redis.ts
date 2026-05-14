@@ -1,4 +1,4 @@
-import Redis from 'ioredis';
+import { Redis } from 'ioredis';
 import { loadConfig } from './config.js';
 import { logger } from './logger.js';
 
@@ -13,6 +13,6 @@ export const redis = new Redis(cfg.REDIS_URL, {
   lazyConnect: false,
 });
 
-redis.on('error', (err) => logger.error({ err }, 'redis error'));
+redis.on('error', (err: Error) => logger.error({ err }, 'redis error'));
 redis.on('reconnecting', () => logger.warn('redis reconnecting'));
 redis.on('ready', () => logger.info('redis ready'));

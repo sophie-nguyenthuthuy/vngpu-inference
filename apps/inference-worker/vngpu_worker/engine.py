@@ -44,7 +44,10 @@ class DeltaChunk:
 
 
 class Engine(Protocol):
-    async def generate(self, req: GenerationRequest) -> AsyncIterator[DeltaChunk]: ...
+    # NB: not `async def`. An ``async def`` that yields is an async generator
+    # and its return type is ``AsyncIterator[X]``, NOT
+    # ``Coroutine[..., AsyncIterator[X]]``. The Protocol must match that.
+    def generate(self, req: GenerationRequest) -> AsyncIterator[DeltaChunk]: ...
 
     async def aclose(self) -> None: ...
 
@@ -110,7 +113,10 @@ class VLLMEngine:
         tensor_parallel_size: int,
     ) -> None:
         # Local imports so stub mode doesn't drag in 6 GB of CUDA deps.
-        from vllm import AsyncLLMEngine, AsyncEngineArgs  # type: ignore[import-not-found]
+        from vllm import (  # type: ignore[import-not-found]
+            AsyncEngineArgs,
+            AsyncLLMEngine,
+        )
 
         args = AsyncEngineArgs(
             model=model,
@@ -122,10 +128,11 @@ class VLLMEngine:
             trust_remote_code=False,
         )
         self._engine = AsyncLLMEngine.from_engine_args(args)
-        self._tokenizer = self._engine.engine.tokenizer  # type: ignore[attr-defined]
+        # ``_engine`` is typed Any here because vllm is missing; access is fine.
+        self._tokenizer = self._engine.engine.tokenizer
 
     async def generate(self, req: GenerationRequest) -> AsyncIterator[DeltaChunk]:
-        from vllm import SamplingParams  # type: ignore[import-not-found]
+        from vllm import SamplingParams
 
         prompt = self._format_chat(req.messages)
         sampling = SamplingParams(
@@ -194,7 +201,7 @@ def make_engine(
 
 # ─── OpenAI SSE framing ───────────────────────────────────────────────────
 def sse_frame(payload: dict[str, Any]) -> bytes:
-    return f"data: {json.dumps(payload, separators=(',', ':'))}\n\n".encode("utf-8")
+    return f"data: {json.dumps(payload, separators=(',', ':'))}\n\n".encode()
 
 
 def sse_done() -> bytes:

@@ -3,14 +3,15 @@ import { loadConfig } from './config.js';
 
 const cfg = loadConfig();
 
-export const logger = pino({
+// Build options conditionally so `exactOptionalPropertyTypes` doesn't choke
+// on `transport: undefined` — pino's typings don't accept the literal undefined.
+const baseOpts = {
   level: cfg.GATEWAY_LOG_LEVEL,
   base: {
     service: 'vngpu-gateway',
     region: cfg.GATEWAY_REGION,
     env: cfg.NODE_ENV,
   },
-  // Redact secrets — defence in depth even though we try not to log them.
   redact: {
     paths: [
       'req.headers.authorization',
@@ -22,8 +23,15 @@ export const logger = pino({
     censor: '[redacted]',
   },
   timestamp: pino.stdTimeFunctions.isoTime,
-  transport:
-    cfg.NODE_ENV === 'development'
-      ? { target: 'pino-pretty', options: { translateTime: 'SYS:HH:MM:ss.l', singleLine: true } }
-      : undefined,
-});
+};
+
+export const logger =
+  cfg.NODE_ENV === 'development'
+    ? pino({
+        ...baseOpts,
+        transport: {
+          target: 'pino-pretty',
+          options: { translateTime: 'SYS:HH:MM:ss.l', singleLine: true },
+        },
+      })
+    : pino(baseOpts);

@@ -39,5 +39,17 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "W", "UP", "B", "A", "RET", "SIM"]
 
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_configs = true
+disallow_untyped_decorators = false  # FastAPI decorators
+
+# These libraries don't ship type stubs (no py.typed marker). They're
+# trusted dependencies; we let mypy treat them as Any rather than fail.
+[[tool.mypy.overrides]]
+module = ["asyncpg", "aiokafka"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

@@ -45,7 +45,7 @@ const heartbeatSchema = z.object({
   id: z.string().min(1),
 });
 
-export function registerInternalWorkers(app: FastifyInstance): void {
+export function registerInternalWorkers(app: FastifyInstance<any, any, any, any, any>): void {
   app.addHook('preHandler', async (req, reply) => {
     if (!req.url.startsWith('/internal/')) return;
     const token = req.headers['x-vngpu-worker-token'];

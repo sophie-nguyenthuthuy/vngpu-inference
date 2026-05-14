@@ -23,7 +23,6 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import dataclass
-from typing import Any
 
 import asyncpg
 import structlog
@@ -75,7 +74,7 @@ class UsageEvent:
     created_at: str
 
     @classmethod
-    def from_kafka(cls, raw: bytes) -> "UsageEvent":
+    def from_kafka(cls, raw: bytes) -> UsageEvent:
         d = json.loads(raw)
         return cls(
             id=d["id"],
