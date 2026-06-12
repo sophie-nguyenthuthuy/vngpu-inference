@@ -44,7 +44,13 @@ function cacheKey(model: string, region: RegionId): string {
 
 export async function refreshWorkers(): Promise<void> {
   const db = getDb();
-  const staleBefore = new Date(Date.now() - HEARTBEAT_STALE_MS);
+  // postgres-js 3.4.x throws ERR_INVALID_ARG_TYPE when a Date is interpolated
+  // into a raw `sql\`\`` fragment (drizzle's bound-parameter path serializes
+  // Date, but the raw-sql path hands the value straight to the driver, which
+  // does `Buffer.byteLength(date)` and explodes). Convert to ISO string —
+  // Postgres parses ISO-8601 into `timestamptz` natively and the comparison
+  // semantics are identical.
+  const staleBefore = new Date(Date.now() - HEARTBEAT_STALE_MS).toISOString();
   const rows = await db
     .select()
     .from(workersTable)
